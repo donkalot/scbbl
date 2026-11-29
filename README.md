@@ -82,7 +82,7 @@ The build uses the newest players file. Every SC player must match a squad playe
 
 `.github/workflows/refresh-data.yml` runs daily from November to February and weekly the rest of the year. Each run:
 
-1. Downloads Cricsheet and the CA fixture. The other-competition zips are refetched about weekly. If Cricsheet refuses a download, the run uses the last cached copy with a warning; the BBL zip only does this for up to 84 hours. Rain history is only fetched for a match whose venue or time has changed.
+1. Downloads Cricsheet and the CA fixture. The other-competition zips are refetched about weekly, except the Test, ODI and T20I zips, which are refetched every daily run from November to February so a squad player's latest international shows within a day of Cricsheet posting it. If Cricsheet refuses a download, the run uses the last cached copy with a warning; the BBL zip only does this for up to 84 hours. Rain history is only fetched for a match whose venue or time has changed.
 2. Runs every guard before writing anything. The guards check that:
    - no season, and no other competition, has fewer matches than `data/baseline.json`. A competition whose cached copy is short is downloaded again first, because a local build may have raised the baseline from a newer copy.
    - at least 95% of squad players have a record outside the BBL

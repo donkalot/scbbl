@@ -16,6 +16,10 @@ URL = 'https://cricsheet.org/downloads/{}_male_json.zip'
 DIR = CACHE / 'elsewhere'
 # Under 7 days, so the ~77 MB of zips are refetched about once a week, not every daily run.
 MAX_AGE_H = 156
+# In season the internationals (~50 MB of that) are refetched every daily run instead, so a squad player's latest Test
+# or T20I shows within a day of Cricsheet posting it. 12h is under the shortest gap between two daily CI runs, which often start hours late.
+INTL_MAX_AGE_H = 12
+SEASON_MONTHS = {11, 12, 1, 2}
 STATS = ('r', 'bf', 'f4', 's6', 'lb', 'rc', 'wk', 'ct', 'st', 'ro')
 FORM = 10
 ACTIVE_YEARS = 3
@@ -24,6 +28,10 @@ MIN_LINKED = 0.95
 
 def comps():
     return json.loads((CURATED / 'competitions.json').read_text(encoding='utf-8'))['comps']
+
+
+def age_limit_h(c, today):
+    return INTL_MAX_AGE_H if c.get('intl') and today.month in SEASON_MONTHS else MAX_AGE_H
 
 
 def load(code, max_age_h=MAX_AGE_H, stale_ok=True):
@@ -84,14 +92,15 @@ def _curated_init(name):
     return toks[0][0], toks[-1]
 
 
-def collect(known, newcomers, since, cc=None):
+def collect(known, newcomers, since, cc=None, today=None):
     """Aggregate every competition for known pids plus anyone whose name could be a newcomer."""
+    today = today or date.today()
     want_key = {_key(r['n']) for r in newcomers}
     want_init = {_curated_init(r['n']) for r in newcomers}
     found, counts = {}, {}
     for c in cc or comps():
         n = 0
-        for mid, d in iter_matches(load(c['code'])):
+        for mid, d in iter_matches(load(c['code'], age_limit_h(c, today))):
             meta, lines = parse_match(mid, d, code=lambda t: t)
             n += 1
             for l in lines:
@@ -155,8 +164,8 @@ def build(sq, baseline, today=None):
     known = {r['pid'] for r in rows if not r.get('new')}
     newcomers = [r for r in rows if r.get('new')]
     cc = comps()
-    found, counts = collect(known, newcomers, since, cc)
-    # A fresher local build can raise the baseline past CI's week-old cache, so only a fresh copy shows a real shrink.
+    found, counts = collect(known, newcomers, since, cc, today)
+    # A fresher local build can raise the baseline past CI's older cache, so only a fresh copy shows a real shrink.
     base = baseline.get('comp_matches', {})
     short = [c['code'] for c in cc if counts.get(c['code'], 0) < base.get(c['code'], 0)]
     refused = []
@@ -166,7 +175,7 @@ def build(sq, baseline, today=None):
         except OSError as e:
             refused.append(f'{code}: the cached copy is short and a fresh download failed ({e})')
     if len(refused) < len(short):
-        found, counts = collect(known, newcomers, since, cc)
+        found, counts = collect(known, newcomers, since, cc, today)
     problems = refused + check(counts, found, known, baseline)
     unresolved = resolve(newcomers, found, known, active)
     players = {}

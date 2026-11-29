@@ -3,6 +3,7 @@ import os
 import time
 import urllib.error
 import zipfile
+from datetime import date
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_best_bowling_prefers_wickets_then_fewer_runs():
 def test_sc_equivalent_only_for_sc_competitions(monkeypatch):
     _, raw = _shield()
     match = {'info': {}, 'innings': []}
-    monkeypatch.setattr(elsewhere, 'load', lambda code: code)
+    monkeypatch.setattr(elsewhere, 'load', lambda code, max_age_h: code)
     monkeypatch.setattr(elsewhere, 'iter_matches', lambda z: [('m1', match)])
     monkeypatch.setattr(elsewhere, 'parse_match', lambda mid, d, code: _shield())
     cc = [{'code': 'hnd', 'g': 't20'}, {'code': 'ipl', 'g': 't20', 'sc': True}]
@@ -78,6 +79,19 @@ def test_sc_equivalent_only_for_sc_competitions(monkeypatch):
     assert found['a']['y']['t20']['m'] == 2 and found['a']['y']['t20']['scm'] == 1
     assert [('sc' in g) for g in found['a']['f']] == [False, True]
     assert 'x' not in found  # not a squad player and not a possible newcomer
+
+
+def test_internationals_are_refetched_every_run_in_season_and_the_rest_weekly(monkeypatch):
+    ages = {}
+    monkeypatch.setattr(elsewhere, 'load', lambda code, max_age_h: ages.setdefault(code, []).append(max_age_h))
+    monkeypatch.setattr(elsewhere, 'iter_matches', lambda z: [])
+    cc = [{'code': 't20s', 'g': 't20', 'intl': True}, {'code': 'ipl', 'g': 't20', 'sc': True}]
+    for d in (date(2026, 11, 1), date(2027, 2, 28), date(2026, 10, 31), date(2027, 3, 1)):
+        elsewhere.collect(set(), [], '2026-01-01', cc, d)
+    week, day = elsewhere.MAX_AGE_H, elsewhere.INTL_MAX_AGE_H
+    assert ages == {'t20s': [day, day, week, week], 'ipl': [week] * 4}
+    assert day < 18 and week < 7 * 24  # the shortest gap seen between daily runs is about 18.7h
+    assert {c['code'] for c in elsewhere.comps() if c.get('intl')} == {'tests', 'odis', 't20s'}
 
 
 def test_newcomer_resolves_to_the_only_recent_namesake():
@@ -137,14 +151,15 @@ def _build(monkeypatch, cached, fresh, refuse=()):
             raise urllib.error.HTTPError('u', 403, 'Forbidden', {}, None)
         state['fresh'].add(code)
 
-    def collect(known, newcomers, since, cc):
+    def collect(known, newcomers, since, cc, today):
+        assert today == date(2026, 12, 20)
         state['collects'] += 1
         return {'a': {}}, {c['code']: (fresh if c['code'] in state['fresh'] else cached)[c['code']] for c in cc}
 
     monkeypatch.setattr(elsewhere, 'load', load)
     monkeypatch.setattr(elsewhere, 'collect', collect)
     sq = {'teams': {'HEA': [{'pid': 'a'}]}}
-    _, counts, _, problems = elsewhere.build(sq, {'comp_matches': {'ssh': 222, 'ipl': 1243}})
+    _, counts, _, problems = elsewhere.build(sq, {'comp_matches': {'ssh': 222, 'ipl': 1243}}, date(2026, 12, 20))
     return counts, problems, state
 
 

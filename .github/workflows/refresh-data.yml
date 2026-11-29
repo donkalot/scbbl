@@ -22,7 +22,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      # The other-competition zips (~77 MB); elsewhere.MAX_AGE_H refetches them about weekly.
+      # The other-competition zips (~77 MB), refetched about weekly; elsewhere.age_limit_h has the
+      # internationals (~50 MB of it) refetched every daily run from November to February.
       # A new key each run saves any zip this run refetched, since a restore that hits its key never saves.
       - uses: actions/cache@v4
         with:
