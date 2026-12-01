@@ -16,7 +16,8 @@
     {"id": "curran-family", "name": "Family commitments, misses the first three matches", "kind": "personal", "start": "2026-12-12", "end": "2026-12-21", "verified": true, "source": "https://www.espn.com.au/cricket/story/_/id/50138277/bevon-jacobs-set-take-leave-auckland-commitments-bbl-gig"},
     {"id": "jacobs-cover", "name": "Short-term cover for Tom Curran, then back to Auckland", "kind": "personal", "start": "2026-12-22", "end": "2027-01-26", "verified": true, "source": "https://www.espn.com.au/cricket/story/_/id/50138277/bevon-jacobs-set-take-leave-auckland-commitments-bbl-gig"},
     {"id": "mustafizur-ilt20", "name": "ILT20 (Dubai Capitals), misses the Chennai opener", "kind": "personal", "start": "2026-12-12", "end": "2026-12-12", "verified": true, "source": "https://www.melbournerenegades.com.au/news/4604132/renegades-launch-the-fizz-bay-as-mustafizur-rahman-signs-for-bbl16"},
-    {"id": "rishad-first-8", "name": "Signed for the Hurricanes' first 8 matches only (SA20 follows)", "kind": "personal", "start": "2027-01-13", "end": "2027-01-26", "verified": true, "source": "https://www.cricket.com.au/news/4592004/rishad-hossain-signs-with-hobart-hurricanes-big-bash-leagues-2026-2027-leg-spin-stocks-zampa-beams-hope"}
+    {"id": "rishad-first-8", "name": "Signed for the Hurricanes' first 8 matches only (SA20 follows)", "kind": "personal", "start": "2027-01-13", "end": "2027-01-26", "verified": true, "source": "https://www.cricket.com.au/news/4592004/rishad-hossain-signs-with-hobart-hurricanes-big-bash-leagues-2026-2027-leg-spin-stocks-zampa-beams-hope"},
+    {"id": "billings-ilt20", "name": "Staying with Dubai Capitals (captain) for the ILT20 playoffs if they qualify, set to miss the Thunder's round 1 double", "kind": "personal", "start": "2026-12-16", "end": "2026-12-20", "verified": false, "source": "https://honeyball.com.au/2026/11/29/billings-set-to-miss-thunders-round-1-double"}
   ],
   "links": [
     {"team": "REN", "player": "Jason Behrendorff", "event": "behrendorff-shoulder"},
@@ -25,6 +26,8 @@
     {"team": "HEA", "player": "Bevon Jacobs", "event": "jacobs-cover"},
     {"team": "REN", "player": "Mustafizur Rahman", "event": "mustafizur-ilt20"},
     {"team": "HUR", "player": "Rishad Hossain", "event": "rishad-first-8"},
+    {"team": "THU", "player": "Sam Billings", "event": "billings-ilt20"},
+    {"team": "STA", "player": "Jamie Overton", "event": "eng-sa-odi", "likely": true},
     {"team": "STR", "player": "Alex Carey", "event": "aus-nz-tests"},
     {"team": "STR", "player": "Alex Carey", "event": "aus-ind-t1", "likely": true},
     {"team": "SIX", "player": "Steve Smith", "event": "aus-nz-tests"},
