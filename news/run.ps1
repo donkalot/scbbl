@@ -47,6 +47,26 @@ function Toast($title, $body) {
 function Invoke-Git { & git.exe @args; if ($LASTEXITCODE) { throw "git $args failed ($LASTEXITCODE)" } }
 function Invoke-Remote { Invoke-Git -c credential.helper= -c 'credential.helper=!gh auth git-credential' @args }
 
+# After the minutes-long pre-push hook git looks github.com up again, and on 2 Dec that lookup failed (curl 6)
+# on every try while fresh lookups worked. Pinning the address resolved here skips it; TLS still checks the cert.
+# curloptResolve needs schannel (the system gitconfig's openssl backend rejects it), kept on git's own CA bundle.
+function Push {
+  $pin = @()
+  if ((git config remote.origin.url) -match '^https://github\.com/') {
+    # Single lookups fail now and then on this network too, so retry before giving up.
+    foreach ($try in 1..6) {
+      try { $ips = @([Net.Dns]::GetHostAddresses('github.com') | Where-Object AddressFamily -eq InterNetwork) -join ',' }
+      catch { $ips = $null; Say "github.com lookup $try failed: $($_.Exception.Message)" }
+      if ($ips) { break }
+      if ($try -lt 6) { Start-Sleep 10 }
+    }
+    if (-not $ips) { throw 'github.com did not resolve to an IPv4 address' }
+    Say "pinning github.com to $ips"
+    $pin = '-c', 'http.sslBackend=schannel', '-c', 'http.schannelUseSSLCAInfo=true', '-c', "http.curloptResolve=github.com:443:$ips"
+  }
+  Invoke-Remote @pin push --quiet origin HEAD:refs/heads/main
+}
+
 function Sync {
   try { Invoke-Remote pull --rebase --quiet }
   catch {
@@ -143,7 +163,7 @@ try {
     cmd /c "node --test tests/ worker/test/ >> `"$Log`" 2>&1"; if ($LASTEXITCODE) { Stop-Run 'SC BBL news check: not pushed' 'node tests failed after the commit.' }
   }
   $msg = (git log --format=%s '@{u}..HEAD') -join '; '
-  Invoke-Remote push --quiet origin HEAD:refs/heads/main
+  Push
   Say "pushed: $msg"
   if (-not $ok) { Toast 'SC BBL news check needs a look' "Pushed $msg, but: $result" }
   elseif ($data) { Toast 'SC BBL updated' $msg }

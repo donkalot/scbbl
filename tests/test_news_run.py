@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import textwrap
@@ -95,8 +96,27 @@ def test_claude_commit_is_pushed_and_marker_cleared(env):
     assert remote_log(env)[0] == 'News: a changed'
     assert not (env / 'state' / 'running').exists()
     assert not flagged(env)
+    assert 'pinning' not in log_text(env)
     c = called(env)
     assert c['prompt'].startswith('Today is ') and 'Do the news.' in c['prompt']
+
+
+def test_github_push_pins_the_address_and_still_pushes(env):
+    # The run resolves github.com for real; offline, that would block every push through the pre-push hook.
+    try:
+        socket.getaddrinfo('github.com', 443, socket.AF_INET)
+    except OSError:
+        pytest.skip('github.com does not resolve')
+    repo = env / 'repo'
+    git(repo, 'config', 'remote.origin.url', 'https://github.com/t/t.git')
+    git(repo, 'config', f'url.{(env / "remote.git").as_posix()}.insteadOf', 'https://github.com/t/t.git')
+    claude(env, '''
+        write('curated/a.json', '2\\n')
+        git('commit', '-qam', 'News: a changed')
+        ''', 'committed News: a changed')
+    assert run(env).returncode == 0, log_text(env)
+    assert remote_log(env)[0] == 'News: a changed'
+    assert 'pinning github.com to ' in log_text(env)
 
 
 def test_claude_gets_scoped_tools_and_not_the_user_settings(env):
