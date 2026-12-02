@@ -18,7 +18,9 @@
     {"id": "mustafizur-ilt20", "name": "ILT20 (Dubai Capitals), misses the Chennai opener", "kind": "personal", "start": "2026-12-12", "end": "2026-12-12", "verified": true, "source": "https://www.melbournerenegades.com.au/news/4604132/renegades-launch-the-fizz-bay-as-mustafizur-rahman-signs-for-bbl16"},
     {"id": "rishad-first-8", "name": "Signed for the Hurricanes' first 8 matches only (SA20 follows)", "kind": "personal", "start": "2027-01-13", "end": "2027-01-26", "verified": true, "source": "https://www.cricket.com.au/news/4592004/rishad-hossain-signs-with-hobart-hurricanes-big-bash-leagues-2026-2027-leg-spin-stocks-zampa-beams-hope"},
     {"id": "billings-ilt20", "name": "Staying with Dubai Capitals (captain) for the ILT20 playoffs if they qualify, set to miss the Thunder's round 1 double", "kind": "personal", "start": "2026-12-16", "end": "2026-12-20", "verified": false, "source": "https://honeyball.com.au/2026/11/29/billings-set-to-miss-thunders-round-1-double"},
-    {"id": "paris-hamstring", "name": "Hamstring tendon strain, likely out until mid-to-late December", "kind": "injury", "start": "2026-12-12", "end": "2026-12-19", "verified": false, "source": "https://honeyball.com.au/2026/12/01/beardman-50-50-for-opener-morris-ahead-of-schedule/"}
+    {"id": "paris-hamstring", "name": "Hamstring tendon strain, likely out until mid-to-late December", "kind": "injury", "start": "2026-12-12", "end": "2026-12-19", "verified": false, "source": "https://honeyball.com.au/2026/12/01/beardman-50-50-for-opener-morris-ahead-of-schedule/"},
+    {"id": "peake-ankle", "name": "Ankle surgery, Victoria hope he returns towards the back end of BBL|16", "kind": "injury", "start": "2026-12-12", "end": "2026-12-31", "verified": false, "source": "https://honeyball.com.au/2026/12/02/back-end-of-bbl-peake-cleared-of-infection-but-no-quick-return/"},
+    {"id": "jake-scott-side", "name": "Minor side strain, unavailable for the Sixers' opener", "kind": "injury", "start": "2026-12-15", "end": "2026-12-15", "verified": false, "source": "https://honeyball.com.au/2026/12/02/davies-to-return-from-finger-injury-in-shield-clash/"}
   ],
   "links": [
     {"team": "REN", "player": "Jason Behrendorff", "event": "behrendorff-shoulder"},
@@ -29,6 +31,8 @@
     {"team": "HUR", "player": "Rishad Hossain", "event": "rishad-first-8"},
     {"team": "THU", "player": "Sam Billings", "event": "billings-ilt20"},
     {"team": "SCO", "player": "Joel Paris", "event": "paris-hamstring"},
+    {"team": "REN", "player": "Oliver Peake", "event": "peake-ankle"},
+    {"team": "SIX", "player": "Jake Scott", "event": "jake-scott-side"},
     {"team": "STA", "player": "Jamie Overton", "event": "eng-sa-odi", "likely": true},
     {"team": "STR", "player": "Alex Carey", "event": "aus-nz-tests"},
     {"team": "STR", "player": "Alex Carey", "event": "aus-ind-t1", "likely": true},
