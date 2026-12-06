@@ -43,6 +43,7 @@
     {"team": "HEA", "player": "Matt Renshaw", "event": "aus-nz-tests"},
     {"team": "HEA", "player": "Matt Renshaw", "event": "aus-ind-t1", "likely": true},
     {"team": "HEA", "player": "Michael Neser", "event": "aus-nz-tests"},
-    {"team": "HEA", "player": "Michael Neser", "event": "aus-ind-t1", "likely": true}
+    {"team": "HEA", "player": "Michael Neser", "event": "aus-ind-t1", "likely": true},
+    {"team": "HUR", "player": "Jake Weatherald", "event": "aus-nz-tests"}
   ]
 }
