@@ -1,6 +1,7 @@
 """End-to-end smoke test: serve the repo root and drive every tab in headless Chromium."""
 import http.server
 import json
+from datetime import datetime, timedelta
 import re
 import pathlib
 import socketserver
@@ -45,6 +46,7 @@ def page(browser):
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and pg.errors.append(m.text))
+    _offline_feeds(pg)
     yield pg
     assert pg.errors == [], pg.errors
     ctx.close()
@@ -561,11 +563,8 @@ def test_visit_counts_send_the_page_name_only(page):
             return route.fulfill(status=404, body='')
         route.fulfill(body=f.read_bytes(), content_type={'.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml'}.get(f.suffix, 'text/html'))
     page.route('https://bbl.fantasyplanner.au/**', site)
-    # Before the forecast window, so the planner doesn't fetch the forecast this test aborts.
-    page.clock.set_fixed_time('2026-11-05T00:00:00Z')
     held = []
     page.route('https://bbl.fantasyplanner.au/goatcounter.js', lambda r: held.append(r))
-    page.route(re.compile(r'https://(api\.open-meteo\.com|apiv2\.cricket\.com\.au)/.*'), lambda r: r.abort())
     page.goto('https://bbl.fantasyplanner.au/#/team?r=1&sc=98:true,8:vice')
     expect(page.locator('#import')).to_be_visible()
     page.goto('https://bbl.fantasyplanner.au/#/planner')
@@ -591,7 +590,6 @@ def test_the_real_counter_script_sends_under_the_content_security_policy(page):
     page.route('https://bbl.fantasyplanner.au/**', site)
     sent = []
     page.route('https://scbbl.goatcounter.com/**', lambda r: (sent.append(r.request.url), r.fulfill(status=200, body='')))
-    page.route(re.compile(r'https://(api\.open-meteo\.com|apiv2\.cricket\.com\.au)/.*'), lambda r: r.abort())
     page.add_init_script(CSP_WATCH)
     page.goto('https://bbl.fantasyplanner.au/#/roles')
     expect(page.locator('#app h2').first).to_have_text('Roles and news')
@@ -742,6 +740,23 @@ def _mock_feeds(page, rain_at=None):
                       content_type='application/json', headers={'access-control-allow-origin': '*'})
     page.route('https://apiv2.cricket.com.au/**', ca)
     page.route('https://api.open-meteo.com/**', meteo)
+
+
+_HOURS = [(datetime(2026, 11, 1) + timedelta(hours=h)).strftime('%Y-%m-%dT%H:00') for h in range(24 * 120)]
+SEASON_HOURS = json.dumps({'hourly': {'time': _HOURS, 'precipitation_probability': [5] * len(_HOURS),
+                                      'precipitation': [0.0] * len(_HOURS)}})
+
+
+def _offline_feeds(page):
+    """Every page starts with a dry forecast and pre-toss scorecards; a test's own routes take precedence.
+
+    GitHub's shared runners got 429s from Open-Meteo once the opener came into forecast range (5-8 Dec).
+    """
+    cors = {'access-control-allow-origin': '*'}
+    page.route('https://apiv2.cricket.com.au/**', lambda r: r.fulfill(
+        body=json.dumps({'inning': {'overs': []}, 'nextPage': ''}) if 'views/comments' in r.request.url else EMPTY_CARD,
+        content_type='application/json', headers=cors))
+    page.route('https://api.open-meteo.com/**', lambda r: r.fulfill(body=SEASON_HOURS, content_type='application/json', headers=cors))
 
 
 def test_matches_list_shows_every_fixture_with_historical_rain(server, page):
