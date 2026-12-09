@@ -9,9 +9,9 @@
     "STA": ["Marcus Stoinis", "Finn Allen", "Austin Anlezark", "Hilton Cartwright", "Sam Harper", "Liam Hatcher", "Campbell Kellaway", "Glenn Maxwell", "Todd Murphy", "Craig Overton", "Jamie Overton", "Tom Rogers", "Peter Siddle", "Mitchell Swepson", "Blake Macdonald", "Mark Steketee", "Tom Whitney"],
     "SCO": ["Ashton Turner", "Ashton Agar", "Mahli Beardman", "Cooper Connolly", "Brody Couch", "Zak Crawley", "Joel Curtis", "Aneurin Donald", "Albert Esterhuysen", "Sam Fanning", "Aaron Hardie", "Calvin Harrison", "Will Malajczuk", "Mitchell Marsh", "Lance Morris", "Joel Paris", "Jhye Richardson", "Corey Wasley"],
     "SIX": ["Sean Abbott", "Jafer Chohan", "Joel Davies", "Oliver Davies", "Ben Dwarshuis", "Jack Edwards", "Chris Jordan", "Hayden Kerr", "Riley Kingsell", "Fergus O'Neill", "Josh Philippe", "Corey Rocchiccioli", "Jake Scott", "Tim Seifert", "Lachlan Shaw", "Jordan Silk", "Steve Smith"],
-    "THU": ["Wes Agar", "Cameron Bancroft", "Sam Billings", "Trent Boult", "Hugo Burdon", "Lockie Ferguson", "Matthew Gilkes", "Chris Green", "Ryan Hadley", "Harry Hoekstra", "Sam Konstas", "Aidan O'Connor", "Nic Maddinson", "Will Salzmann", "Daniel Sams", "Tanveer Sangha", "David Warner", "James Bazley"]
+    "THU": ["Wes Agar", "Cameron Bancroft", "Sam Billings", "Trent Boult", "Hugo Burdon", "Lockie Ferguson", "Matthew Gilkes", "Chris Green", "Ryan Hadley", "Harry Hoekstra", "Sam Konstas", "Aidan O'Connor", "Nic Maddinson", "Will Salzmann", "Daniel Sams", "Tanveer Sangha", "David Warner", "James Bazley", "Tom Andrews"]
   },
-  "captains": {"STR": "Matt Short", "HEA": "Nathan McSweeney", "HUR": "Nathan Ellis", "REN": "Will Sutherland", "STA": "Marcus Stoinis", "SCO": "Ashton Turner", "THU": "David Warner"},
+  "captains": {"STR": "Matt Short", "HEA": "Nathan McSweeney", "HUR": "Nathan Ellis", "REN": "Will Sutherland", "STA": "Marcus Stoinis", "SCO": "Ashton Turner", "SIX": "Jack Edwards", "THU": "David Warner"},
   "overseas": {
     "Mark Chapman": "NZ", "Haris Rauf": "PAK", "Ben Stokes": "ENG", "Tom Curran": "ENG", "Bevon Jacobs": "NZ",
     "Tim Robinson": "NZ", "Shai Hope": "WI", "Rishad Hossain": "BAN", "Jonny Bairstow": "ENG", "Michael Bracewell": "NZ",

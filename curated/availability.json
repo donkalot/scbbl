@@ -20,6 +20,7 @@
     {"id": "peake-ankle", "name": "Ankle surgery, rehabbing in Melbourne and aiming to return in January", "kind": "injury", "start": "2026-12-12", "end": "2026-12-31", "verified": false, "source": "https://www.melbournerenegades.com.au/news/4620018/melbourne-renegades-name-14-player-squad-headed-to-chennai"},
     {"id": "jake-scott-side", "name": "Minor side strain, unavailable for the Sixers' opener", "kind": "injury", "start": "2026-12-15", "end": "2026-12-15", "verified": false, "source": "https://honeyball.com.au/2026/12/02/davies-to-return-from-finger-injury-in-shield-clash/"},
     {"id": "beardman-quad", "name": "Quad strain, set to miss the Chennai opener", "kind": "injury", "start": "2026-12-12", "end": "2026-12-12", "verified": false, "source": "https://www.espn.com/cricket/story/_/id/50711352/powerhouse-perth-scorchers-embrace-chennai-challenge"},
+    {"id": "hadley-back", "name": "Back stress fracture, misses the season", "kind": "injury", "start": "2026-12-12", "end": "2027-01-26", "verified": true, "source": "https://www.sydneythunder.com.au/news/4620957/hes-back-andrews-returns-to-thunder-for-bbl16"},
     {"id": "couch-knee", "name": "Knee injury, set to miss the Chennai opener", "kind": "injury", "start": "2026-12-12", "end": "2026-12-12", "verified": false, "source": "https://www.espn.com/cricket/story/_/id/50711352/powerhouse-perth-scorchers-embrace-chennai-challenge"}
   ],
   "links": [
@@ -35,6 +36,7 @@
     {"team": "SCO", "player": "Brody Couch", "event": "couch-knee"},
     {"team": "REN", "player": "Oliver Peake", "event": "peake-ankle"},
     {"team": "SIX", "player": "Jake Scott", "event": "jake-scott-side"},
+    {"team": "THU", "player": "Ryan Hadley", "event": "hadley-back"},
     {"team": "STA", "player": "Jamie Overton", "event": "eng-sa-odi", "likely": true},
     {"team": "STR", "player": "Alex Carey", "event": "aus-nz-tests"},
     {"team": "STR", "player": "Alex Carey", "event": "aus-ind-t1", "likely": true},
