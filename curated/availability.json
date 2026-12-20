@@ -65,7 +65,7 @@
     {"team": "REN", "player": "Oliver Peake", "event": "peake-ankle"},
     {"team": "SIX", "player": "Jake Scott", "event": "jake-scott-side"},
     {"team": "THU", "player": "Ryan Hadley", "event": "hadley-back"},
-    {"team": "STA", "player": "Jamie Overton", "event": "eng-sa-odi", "likely": true},
+    {"team": "STA", "player": "Jamie Overton", "event": "eng-sa-odi"},
     {"team": "STR", "player": "Alex Carey", "event": "aus-nz-tests"},
     {"team": "STR", "player": "Alex Carey", "event": "aus-ind-t1", "likely": true},
     {"team": "SIX", "player": "Steve Smith", "event": "aus-nz-tests"},
