@@ -345,6 +345,7 @@ def test_team_fills_an_open_seat_within_budget(server, page):
 
 
 def test_team_trade_swaps_within_the_money_left(server, page):
+    page.clock.set_fixed_time('2026-11-05T00:00:00Z')  # before the first lockout
     sc = _sc_players()
     marsh = _squad_pid('SCO', 'Mitchell Marsh')
     _seed(page, [marsh])
@@ -398,6 +399,7 @@ def _squad_pid_by_name(name):
 
 
 def test_trades_are_free_before_the_lockout(server, page):
+    page.clock.set_fixed_time('2026-11-05T00:00:00Z')
     marsh = _squad_pid('SCO', 'Mitchell Marsh')
     _seed(page, [marsh])
     page.goto(server + '#/team?out=' + marsh)
@@ -621,7 +623,8 @@ def _save_bookmark(page, server):
 def test_save_prices_bookmark_downloads_the_three_raw_files(server, page, owned):
     code = _save_bookmark(page, server)
     raw = ROOT / 'curated' / 'sc_raw'
-    players_body = _with_stat_round(raw / 'players-round1.json', 1, owned)
+    n = json.loads((raw / 'settings.json').read_text(encoding='utf-8'))['competition']['next_round']
+    players_body = _with_stat_round(raw / 'players-round1.json', n, owned)
     auth, asked, msgs = [], [], []
     page.on('dialog', lambda d: (msgs.append(d.message), d.dismiss()))
 
@@ -654,10 +657,10 @@ def test_save_prices_bookmark_downloads_the_three_raw_files(server, page, owned)
         page.wait_for_timeout(100)
     assert auth == ['Bearer tok'] * 3
     assert decoy == [None]
-    assert asked == ['1'], "the page asked for round 0, but only settings' next_round carries ownership"
-    assert sorted(d.suggested_filename for d in got) == ['fixture.json', 'players-round1.json', 'settings.json']
+    assert asked == [str(n)], "the page asked for round 0, but only settings' next_round carries ownership"
+    assert sorted(d.suggested_filename for d in got) == ['fixture.json', f'players-round{n}.json', 'settings.json']
     page.wait_for_timeout(200)
-    assert msgs == ([] if owned else ['Saved, but SuperCoach sent no ownership for round 1.'])
+    assert msgs == ([] if owned else [f'Saved, but SuperCoach sent no ownership for round {n}.'])
     for d in got:
         name = d.suggested_filename
         want = players_body if name.startswith('players') else (raw / name).read_text(encoding='utf-8')
@@ -963,6 +966,9 @@ def test_live_match_polls_until_you_leave(server, page):
 def test_pitch_note_on_the_match_list_and_match_page(server, page):
     page.clock.set_fixed_time('2026-11-05T00:00:00Z')
     _mock_feeds(page)
+    venues = json.loads((ROOT / 'data' / 'venues.json').read_text(encoding='utf-8'))
+    venues['venues']['37']['now'] = None
+    page.route('**/data/venues.json', lambda r: r.fulfill(json=venues))
     page.goto(server + '#/matches')
     # The Gabba has run clearly high over the last 5 seasons; Chennai has no BBL history.
     expect(page.locator(f'#mtable tr[data-id="{HEA_V_SCO}"] .pitch')).to_contain_text('Batting-friendly')

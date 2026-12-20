@@ -11,5 +11,5 @@
   "91": {"name": "UTAS Stadium", "cricsheet": ["University of Tasmania Stadium, Launceston"], "notes": []},
   "324": {"name": "ENGIE Stadium (Sydney Showground)", "cricsheet": ["ENGIE Stadium, Sydney", "Sydney Showground Stadium"], "notes": []},
   "456": {"name": "Junction Oval", "cricsheet": ["Junction Oval, Melbourne"], "notes": []},
-  "495": {"name": "MA Chidambaram Stadium", "cricsheet": [], "notes": []}
+  "495": {"name": "MA Chidambaram Stadium", "cricsheet": ["MA Chidambaram Stadium"], "notes": []}
 }

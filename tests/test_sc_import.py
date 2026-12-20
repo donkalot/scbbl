@@ -84,6 +84,30 @@ def test_the_saved_sc_fixture_agrees_with_the_draft_rounds():
     assert problems == []
 
 
+def test_the_lockout_stays_the_first_one_once_sc_moves_on():
+    sc = [_m(2, '2026-12-20T19:15:00+11:00'), _m(1, '2026-12-15T19:15:00+11:00'), _m(1, '2026-12-12T20:50:00+11:00')]
+    before = {'competition': {'current_round': 0, 'lockout_start': '2026-12-12T20:10:00+11:00'}}
+    assert sc_import.first_lockout(before, sc) == '2026-12-12T20:10:00+11:00'
+    during = {'competition': {'current_round': 1, 'lockout_start': '2026-12-20T19:15:00+11:00'}}
+    assert sc_import.first_lockout(during, sc) == '2026-12-12T20:50:00+11:00'
+    # Compared as times: this sorts first as a string but kicks off ten minutes later.
+    assert sc_import.first_lockout(during, sc + [_m(1, '2026-12-12T10:00:00+00:00')]) == '2026-12-12T20:50:00+11:00'
+    assert sc_import.first_lockout(during, sc[:1]) is None
+
+
+def test_no_round_1_kickoff_past_round_1_is_a_problem(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc_import, 'RAW', tmp_path)
+    settings = json.loads((sc_import.CURATED / 'sc_raw' / 'settings.json').read_text(encoding='utf-8'))
+    settings['competition']['current_round'] = 1
+    (tmp_path / 'settings.json').write_text(json.dumps(settings))
+    (tmp_path / 'players-round1.json').write_text(json.dumps([_sc('Alex', 'Carey', 'ADL')]))
+    (tmp_path / 'fixture.json').write_text(json.dumps([_m(2, '2026-12-12T20:10:00+11:00', 'MLR', 'PER') | {'id': 7}]))
+    draft = {'rounds': [{'round': 2, 'start': '2026-12-12', 'end': '2026-12-12'}]}
+    sc, _, problems, _ = sc_import.build(SQUADS, FIXTURE, draft)
+    assert sc['rules']['lockout'] is None
+    assert problems == ['SuperCoach is past round 1 but its fixture has no round 1 kickoff to date the first lockout']
+
+
 def test_rounds_reject_unmatched_and_overlapping():
     _, complete, problems = sc_import.rounds_from([_m(1, '2026-12-12T20:10:00+11:00', 'BNE', 'PER')], FIXTURE)
     assert not complete and 'has 0 CA fixture matches' in problems[0]

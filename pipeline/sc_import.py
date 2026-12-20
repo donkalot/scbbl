@@ -25,7 +25,7 @@ def _round_files(prefix):
     return dict(sorted(files.items()))
 
 
-def rules(settings):
+def rules(settings, sc_matches):
     g, c = settings['game'], settings['competition']
     return {
         'cap': g['starting_salarycap'],
@@ -40,8 +40,16 @@ def rules(settings):
         'emergencies': g['game_num_emergencies'],
         'rounds': g['final_scoring_round'],
         'finals_round': g['game_finals_round'],
-        'lockout': c['lockout_start'],
+        'lockout': first_lockout(settings, sc_matches),
     }
+
+
+def first_lockout(settings, sc_matches):
+    c = settings['competition']
+    if not c['current_round']:
+        return c['lockout_start']
+    # Once round 1 is under way SC's lockout_start is the next round's, so take round 1's first kickoff.
+    return min((m['kickoff'] for m in sc_matches if m['round'] == 1), key=datetime.fromisoformat, default=None)
 
 
 def match_players(sc_players, squads, name_map):
@@ -151,9 +159,11 @@ def build(squads, fixture, draft):
     sc = {
         'round': max(s['round'] for s in stats),
         'updated': datetime.fromisoformat(updated).astimezone(timezone.utc).isoformat(timespec='seconds'),
-        'rules': rules(settings),
+        'rules': rules(settings, list(by_id.values())),
         'players': {pid: player_row(p) for pid, p in sorted(matched.items())},
     }
+    if not sc['rules']['lockout']:
+        problems.append('SuperCoach is past round 1 but its fixture has no round 1 kickoff to date the first lockout')
     problems += check_plain(sc)
     official = {'draft': False, 'source': 'SuperCoach real_fixture', 'rounds': rounds} if complete else None
     return sc, official, problems, notes
