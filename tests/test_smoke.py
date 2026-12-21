@@ -6,6 +6,7 @@ import re
 import pathlib
 import socketserver
 import threading
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -256,7 +257,8 @@ def test_players_show_supercoach_price_position_and_ownership(server, page):
     expect(page.locator('#app')).to_contain_text('SuperCoach prices and ownership for round')
     cells = page.locator('#ptable tbody tr', has_text='Mitchell Marsh').locator('td')
     expect(cells.nth(3)).to_have_text('/'.join(sc['pos']))
-    expect(cells.nth(4)).to_have_text(f"${sc['price'] / 1000:.1f}k")
+    move = f" {'▲' if sc['chg'] > 0 else '▼'}{_k(abs(sc['chg']))}" if sc.get('chg') else ''
+    expect(cells.nth(4)).to_have_text(_k(sc['price']) + move)
     # SC publishes no ownership pre-season, so the cell is blank until it does
     expect(cells.nth(5)).to_have_text(f"{sc['own']:.1f}" if sc.get('own') is not None else '')
     page.select_option('#pos', 'WKP')
@@ -467,53 +469,155 @@ def _bookmarklet(page, server):
     return unquote(href[len('javascript:'):])
 
 
-def _check_imported(page, server):
-    on = {_sc_pid(p['player_id']) for p in SC_TEAM['players'] if p['picked'] != 'false'}
-    capt = _sc_pid(next(p['player_id'] for p in SC_TEAM['players'] if p['picked'] == 'capt'))
+def _sc_team(round_, bank):
+    t = json.loads(json.dumps(SC_TEAM))
+    for p in t['players']:
+        p['round'] = round_
+    # Earlier rounds come first, so only the imported round's entry gives the bank.
+    t['stats'] = [s for s in t['stats'] if s['round'] < round_] + [t['stats'][0] | {'round': round_, 'salarycap': bank}]
+    return t
+
+
+def _check_imported(page, server, team=SC_TEAM):
+    rk = str(team['players'][0]['round'])
+    bank = next(s['salarycap'] for s in team['stats'] if str(s['round']) == rk)
+    on = {_sc_pid(p['player_id']) for p in team['players'] if p['picked'] != 'false'}
+    capt = _sc_pid(next(p['player_id'] for p in team['players'] if p['picked'] == 'capt'))
     imp = page.locator('#import')
-    expect(imp).to_contain_text('round 1')
-    expect(imp).to_contain_text('17 players, 12 on field')
+    expect(imp).to_contain_text(f'round {rk}')
+    expect(imp).to_contain_text(re.compile(r'17 players, 12 on field, captain \S.*, ' + re.escape(f'${bank / 1000:.1f}k in the bank.')))
     imp.locator('button[data-import]').click()
-    expect(page).to_have_url(server + '#/team?field=1')
+    expect(page).to_have_url(server + f'#/team?field={rk}')
     expect(page.locator('.stat').first).to_contain_text('17/17')
-    assert json.loads(page.evaluate("localStorage.getItem('scbbl-captain')")) == {'1': capt}
-    pins = json.loads(page.evaluate("localStorage.getItem('scbbl-field')"))['1']
+    # Unchanged since the import, so what's left is exactly the bank.
+    expect(page.locator('#left')).to_have_text(f'${bank / 1000:.1f}k')
+    expect(page.locator('#budget')).to_contain_text(f'${bank / 1000:.1f}k bank + ')
+    assert json.loads(page.evaluate("localStorage.getItem('scbbl-captain')")) == {rk: capt}
+    pins = json.loads(page.evaluate("localStorage.getItem('scbbl-field')"))[rk]
     assert {pid for pid, v in pins.items() if v == 'in'} == on and len(pins) == 17
     expect(page.locator('#field tbody tr')).to_have_count(12)
     expect(page.locator('#field .pill', has_text=re.compile(r'^C$'))).to_have_count(1)
     page.click('#unpin')
     expect(page.locator('#unpin')).to_have_count(0)
-    assert json.loads(page.evaluate("localStorage.getItem('scbbl-field')"))['1'] == {}
+    assert json.loads(page.evaluate("localStorage.getItem('scbbl-field')"))[rk] == {}
 
 
-def test_bookmarklet_imports_the_team_from_a_logged_in_supercoach_page(server, page):
-    marsh = _squad_pid('SCO', 'Mitchell Marsh')
-    _seed(page, [marsh])
-    code = _bookmarklet(page, server)
-    auth, decoy = [], []
+def _fake_supercoach(page, teams, settings):
+    """teams: round -> statsPlayers response. Returns the same-origin API calls, each (url, auth header)."""
+    calls = []
 
     def fake_sc(route):
-        if 'statsPlayers' in route.request.url:
-            auth.append(route.request.headers.get('authorization'))
-            if auth[-1] == 'Bearer tok':
-                return route.fulfill(json=SC_TEAM)
-            return route.fulfill(status=401, json={'message': 'bad credentials'})
+        url = route.request.url
+        if '/api/' in url:
+            calls.append((url.split('.com.au', 1)[1], route.request.headers.get('authorization')))
+            if calls[-1][1] != 'Bearer tok':
+                return route.fulfill(status=401, json={'message': 'bad credentials'})
+            if url.endswith('/settings?min=false'):
+                return route.fulfill(json=settings) if settings else route.fulfill(status=500, body='')
+            team = teams.get(int(re.search(r'round=(\d+)', url).group(1)))
+            return route.fulfill(json=team) if team else route.fulfill(status=404, json={'message': 'no such round'})
         # A third-party script on the page loads a lookalike URL last; the token must not go to it.
         route.fulfill(content_type='text/html', body="""<script>
             localStorage.setItem('VMLS:news:accessToken', 'tok');
-            fetch('/2026/api/bbl/classic/v1/userteams/1/statsPlayers?round=1', {headers: {Authorization: 'Bearer tok'}})
+            fetch('/2026/api/bbl/classic/v1/userteams/1/statsPlayers?round=1&embed=x', {headers: {Authorization: 'Bearer tok'}})
               .then(() => fetch('https://evil.test/2026/api/bbl/classic/v1/userteams/2/statsPlayers?round=1'));</script>""")
     page.route('https://www.supercoach.com.au/**', fake_sc)
+    return calls
+
+
+def _forget_refusals(page):
+    """The fake SuperCoach's refusals are the point of the test; Chrome logs each one as an error."""
+    page.errors[:] = [e for e in page.errors if not re.fullmatch(r'Failed to load resource: the server responded with a status of (401|404|500) \(.*\)', e)]
+
+
+def _run_on_supercoach(page, code):
+    decoy = []
     page.route('https://evil.test/**', lambda r: (decoy.append(r.request.headers.get('authorization')), r.fulfill(json=SC_TEAM, headers={'access-control-allow-origin': '*'})))
     page.goto('https://www.supercoach.com.au/2026/bbl/classic/team')
     page.wait_for_function("performance.getEntriesByType('resource').filter(e => e.name.includes('statsPlayers')).length >= 2")
     page.evaluate('c => { (0, eval)(c); }', code)
-    expect(page).to_have_url(re.compile(r'#/team\?r=1&sc='))
-    assert auth == ['Bearer tok', 'Bearer tok']
+    return decoy
+
+
+def test_bookmarklet_imports_the_team_for_the_round_being_picked(server, page):
+    # The team page last asked for round 1, which is the side before this week's trades.
+    marsh = _squad_pid('SCO', 'Mitchell Marsh')
+    _seed(page, [marsh])
+    code = _bookmarklet(page, server)
+    after = _sc_team(2, 18000)
+    calls = _fake_supercoach(page, {1: SC_TEAM, 2: after}, {'competition': {'current_round': 1, 'next_round': 2}})
+    decoy = _run_on_supercoach(page, code)
+    expect(page).to_have_url(re.compile(r'#/team\?r=2&bank=18000&sc='))
+    assert calls == [('/2026/api/bbl/classic/v1/userteams/1/statsPlayers?round=1&embed=x', 'Bearer tok'),
+                     ('/2026/api/bbl/classic/v1/settings?min=false', 'Bearer tok'),
+                     ('/2026/api/bbl/classic/v1/userteams/1/statsPlayers?round=2&embed=x', 'Bearer tok')]
     assert decoy == [None]
     assert 'tok' not in page.url
     expect(page.locator('#import')).to_contain_text('This replaces your squad of 1')
+    _check_imported(page, server, after)
+
+
+@pytest.mark.parametrize('settings, teams', [
+    (None, {1: SC_TEAM}),
+    ({'competition': {'current_round': 1, 'next_round': 2}}, {1: SC_TEAM, 2: _sc_team(2, 0) | {'players': []}}),
+    ({'competition': {'current_round': 1, 'next_round': 2}}, {1: SC_TEAM}),
+    ({'competition': {'current_round': 18, 'next_round': None}}, {1: SC_TEAM}),
+], ids=['no settings', 'next round empty', 'next round refused', 'season over'])
+def test_bookmarklet_falls_back_to_the_round_the_page_loaded(server, page, settings, teams):
+    _seed(page, [])
+    code = _bookmarklet(page, server)
+    _fake_supercoach(page, teams, settings)
+    _run_on_supercoach(page, code)
+    expect(page).to_have_url(re.compile(r'#/team\?r=1&bank=32600&sc='))
     _check_imported(page, server)
+    _forget_refusals(page)
+
+
+def test_bookmarklet_keeps_the_last_bank_when_the_round_has_none_yet(server, page):
+    _seed(page, [])
+    code = _bookmarklet(page, server)
+    untraded = _sc_team(2, 0)
+    untraded['stats'] = SC_TEAM['stats'] + [SC_TEAM['stats'][0] | {'round': 3, 'salarycap': 5}]
+    _fake_supercoach(page, {1: SC_TEAM, 2: untraded}, {'competition': {'current_round': 1, 'next_round': 2}})
+    _run_on_supercoach(page, code)
+    expect(page).to_have_url(re.compile(r'#/team\?r=2&bank=32600&sc='))
+
+
+SC_CODE = ','.join(f"{p['player_id']}:{p['picked']}" for p in SC_TEAM['players'])
+
+
+@pytest.mark.parametrize('bank', ['', '12a', '-5', '1e5', '1234567890'])
+def test_an_import_without_a_plain_bank_drops_the_old_one(server, page, bank):
+    page.goto(server + '#/team')
+    page.evaluate("localStorage.setItem('scbbl-bank', JSON.stringify({bank: 18000, squad: []}))")
+    page.goto(server + f'#/team?r=1&bank={quote(bank)}&sc={quote(SC_CODE)}')
+    expect(page.locator('#import')).to_contain_text('17 players')
+    expect(page.locator('#import')).not_to_contain_text('in the bank')
+    page.click('#import button[data-import]')
+    expect(page).to_have_url(server + '#/team?field=1')
+    assert page.evaluate("localStorage.getItem('scbbl-bank')") is None
+    expect(page.locator('#budget')).to_have_count(0)
+
+
+def test_a_stored_squad_name_that_isnt_a_player_counts_nothing(server, page):
+    players = _sc_players()
+    a = next(iter(players))
+    page.goto(server + '#/team')
+    page.evaluate(f"""localStorage.setItem('scbbl-bank', JSON.stringify({{bank: 1000, squad: [{json.dumps(a)}, 'constructor', 7, 'nobody']}}));
+        localStorage.setItem('scbbl-squad', JSON.stringify([{json.dumps(a)}]))""")
+    page.reload()
+    expect(page.locator('#left')).to_have_text('$1.0k')
+
+
+def test_bookmarklet_reports_a_refused_login(server, page):
+    code = _bookmarklet(page, server)
+    _fake_supercoach(page, {1: SC_TEAM}, {'competition': {'next_round': 2}})
+    page.add_init_script("addEventListener('load', () => localStorage.setItem('VMLS:news:accessToken', 'expired'))")
+    with page.expect_event('dialog') as d:
+        _run_on_supercoach(page, code)
+    assert d.value.message == 'Import failed: SuperCoach answered 401. Reload your team page and try again.'
+    d.value.dismiss()
+    _forget_refusals(page)
 
 
 def test_bookmarklet_explains_when_not_on_supercoach_or_not_on_the_team_page(server, page):
@@ -551,10 +655,61 @@ def test_pasted_statsplayers_response_imports_the_team(server, page):
     page.fill('#scpaste', '{"not": "it"}')
     page.click('#scpastego')
     expect(page.locator('#scpasteerr')).to_contain_text("isn't a statsPlayers response")
-    page.fill('#scpaste', json.dumps(SC_TEAM))
+    # The bank is the pasted round's, not round 1's or a later round's SuperCoach already lists.
+    team = _sc_team(2, 18000)
+    team['stats'].append(team['stats'][0] | {'round': 3, 'salarycap': 5})
+    page.fill('#scpaste', json.dumps(team))
     page.click('#scpastego')
     expect(page.locator('#import')).not_to_contain_text('replaces')
-    _check_imported(page, server)
+    _check_imported(page, server, team)
+
+
+def _k(v):
+    return f"{'−' if v < 0 else ''}${abs(v) / 1000:.1f}k"
+
+
+def test_the_budget_is_the_bank_plus_the_imported_squad_at_todays_prices(server, page):
+    players = _sc_players()
+    rise, fall = (sorted((p for p in players if players[p].get('chg')), key=lambda p: players[p]['chg'])[i] for i in (-1, 0))
+    cheap = min((p for p in players if p not in (rise, fall)), key=lambda p: players[p]['price'])
+    page.goto(server + '#/team')
+    page.evaluate(f"""localStorage.setItem('scbbl-bank', JSON.stringify({{bank: 18000, squad: {json.dumps([rise, fall])}}}));
+        localStorage.setItem('scbbl-squad', JSON.stringify({json.dumps([rise, cheap])}))""")
+    page.reload()
+    # Selling fall and buying cheap at today's prices frees the difference, on top of the bank.
+    left = 18000 + players[fall]['price'] - players[cheap]['price']
+    expect(page.locator('#left')).to_have_text(_k(left))
+    worth = players[rise]['price'] + players[fall]['price']
+    expect(page.locator('.stat', has=page.locator('#left'))).to_contain_text(f'Left of {_k(18000 + worth)}')
+    expect(page.locator('#budget')).to_have_text(f'{_k(18000)} bank + {_k(worth)} for your imported squad now')
+    dear = max(players, key=lambda p: players[p]['price'])
+    assert players[dear]['price'] > 18000 + players[fall]['price']
+    page.evaluate(f"localStorage.setItem('scbbl-squad', JSON.stringify({json.dumps([rise, dear])}))")
+    page.reload()
+    expect(page.locator('#problems')).to_contain_text('Over your budget by')
+    page.evaluate("localStorage.removeItem('scbbl-bank')")
+    page.reload()
+    expect(page.locator('#budget')).to_have_count(0)
+    expect(page.locator('.stat', has=page.locator('#left'))).to_contain_text('Left of $2000.0k')
+
+
+def test_prices_show_the_seasons_change(server, page):
+    players = _sc_players()
+    ups = sorted((p for p in players if players[p].get('chg')), key=lambda p: players[p]['chg'])
+    rise, fall = ups[-1], ups[0]
+    assert players[rise]['chg'] > 0 > players[fall]['chg']
+    page.goto(server + '#/player/' + quote(rise))
+    expect(page.locator('#pricechg')).to_have_text(f"▲{_k(players[rise]['chg'])} this season")
+    page.goto(server + '#/player/' + quote(fall))
+    expect(page.locator('#pricechg')).to_have_text(f"▼{_k(-players[fall]['chg'])} this season")
+    flat = next(p for p in players if not players[p].get('chg'))
+    page.goto(server + '#/player/' + quote(flat))
+    expect(page.locator('.stat', has_text='SC price')).to_be_visible()
+    expect(page.locator('#pricechg')).to_have_count(0)
+    page.evaluate(f"localStorage.setItem('scbbl-squad', JSON.stringify({json.dumps([rise, flat])}))")
+    page.goto(server + '#/team')
+    expect(page.locator('#team .chg')).to_have_count(1)
+    expect(page.locator('#team .chg')).to_have_text(f"▲{_k(players[rise]['chg'])}")
 
 
 def test_visit_counts_send_the_page_name_only(page):

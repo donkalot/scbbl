@@ -64,6 +64,14 @@
   function fieldPins() {
     try { return JSON.parse(localStorage.getItem(FIELD_KEY)) || {}; } catch { return {}; }
   }
+  // The bank and squad from the last SuperCoach import, which together set what this squad can cost.
+  const BANK_KEY = 'scbbl-bank';
+  function scBank() {
+    try {
+      const b = JSON.parse(localStorage.getItem(BANK_KEY));
+      return b && Number.isInteger(b.bank) && Array.isArray(b.squad) ? b : null;
+    } catch { return null; }
+  }
   function squadButton(pid) {
     const inSquad = mySquad().includes(pid);
     return `<button class="sq${inSquad ? ' in' : ''}" data-squad="${esc(pid)}" title="${inSquad ? 'Remove from' : 'Add to'} my squad">${inSquad ? '✓' : '+'}</button>`;
@@ -117,6 +125,7 @@
   }
   const sc = pid => (D.sc && D.sc.players[pid]) || null;
   const price = v => `${v < 0 ? '−' : ''}$${(Math.abs(v) / 1000).toFixed(1)}k`;
+  const priceMove = s => (s && s.chg ? ` <span class="chg" style="color:var(--${s.chg > 0 ? 'good' : 'bad'})" title="Price change this season">${s.chg > 0 ? '▲' : '▼'}${price(Math.abs(s.chg))}</span>` : '');
   const signed = v => `${v >= 0.05 ? '+' : v <= -0.05 ? '−' : ''}${fix(Math.abs(v))}`;
   const GAP_LABEL = { under: ['ok', 'underpriced'], over: ['no', 'overpriced'] };
   function gapText(g) {
@@ -211,7 +220,7 @@
           <td class="l name">${link(r.pid)} ${r.sq && r.sq.os ? `<span class="pill os">${esc(r.sq.os)}</span>` : ''}${r.sq && r.sq.new ? ' <span class="pill">new</span>' : ''}</td>
           <td class="l">${r.sq ? team(r.sq.team) : `<span class="muted">${esc(r.lastTeam || '')} ${esc(r.lastSeason || '')}</span>`}</td>
           ${D.sc ? `<td class="l">${r.sc ? esc(r.sc.pos.join('/')) : ''}${r.sc && r.sc.inj ? ` <span class="pill no">${esc(r.sc.inj)}</span>` : ''}</td>
-          <td>${r.sc ? price(r.sc.price) : ''}</td><td>${r.sc && r.sc.own != null ? fix(r.sc.own) : ''}</td>` : ''}
+          <td>${r.sc ? price(r.sc.price) + priceMove(r.sc) : ''}</td><td>${r.sc && r.sc.own != null ? fix(r.sc.own) : ''}</td>` : ''}
           <td><b>${fix(r.proj)}</b></td>
           ${D.sc ? `<td>${gapText(r.gap)}</td>` : ''}
           ${roundCell(r)}
@@ -277,7 +286,7 @@
         <div class="stat"><span class="muted">Career avg</span><b>${career.m ? fix(career.sc / career.m) : '–'}</b></div>
         <div class="stat"><span class="muted">Last 5 avg</span><b id="last5">–</b></div>
         <div class="stat"><span class="muted">BBL matches</span><b>${career.m}</b></div>
-        ${s ? `<div class="stat"><span class="muted">SC price</span><b>${price(s.price)}</b></div>
+        ${s ? `<div class="stat"><span class="muted">SC price</span><b>${price(s.price)}</b>${s.chg ? `<span class="muted" id="pricechg">${priceMove(s)} this season</span>` : ''}</div>
         <div class="stat"><span class="muted">SC position</span><b>${esc(s.pos.join(' / '))}</b></div>
         <div class="stat"><span class="muted">Owned</span><b>${s.own != null ? fix(s.own) + '%' : '–'}</b></div>
         ${gap ? `<div class="stat" id="pricegap"><span class="muted">Proj vs price</span><b>${gapText(gap)}</b><span class="muted">Priced for ${fix(gap.implied)} a game, Proj ${fix(proj(pid))}${gap.label ? `: ${GAP_LABEL[gap.label][1]}` : ''}</span></div>` : ''}
@@ -499,7 +508,8 @@
 
   // ---------- team ----------
   // Runs on supercoach.com.au with the user's own login. Re-fetches the statsPlayers request the team page
-  // already made, and hands only player ids and picks to this site; the token never leaves SuperCoach.
+  // already made, for the round being picked, and hands only player ids, picks and the bank to this site;
+  // the token never leaves SuperCoach.
   function bookmarklet() {
     const site = location.href.split('#')[0];
     const code = `(async()=>{try{
@@ -508,10 +518,13 @@ const u=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>new UR
 if(!u)return alert('Open or reload your team page in SuperCoach BBL, then click this bookmark again.');
 let t=localStorage.getItem('VMLS:news:accessToken');try{const j=JSON.parse(t);t=typeof j=='string'?j:j&&(j.accessToken||j.access_token||j.token)}catch(e){}
 if(!t)return alert('Log in to SuperCoach first.');
-const r=await fetch(u,{headers:{Authorization:'Bearer '+t}});
-if(!r.ok)return alert('SuperCoach answered '+r.status+'. Reload your team page and try again.');
-const d=await r.json();
-location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')+'&sc='+encodeURIComponent(d.players.map(p=>p.player_id+':'+p.picked).join(','));
+const get=async x=>{const r=await fetch(x,{headers:{Authorization:'Bearer '+t}});if(!r.ok)throw new Error('SuperCoach answered '+r.status+'. Reload your team page and try again.');return r.json()};
+let d;
+try{const c=(await get(u.replace(/userteams\\/.*/,'settings?min=false'))).competition||{};
+if(c.next_round){const x=new URL(u);x.searchParams.set('round',c.next_round);d=await get(x.href)}}catch(e){}
+if(!d||!(d.players||[]).length)d=await get(u);
+const rd=(d.players[0]||{}).round,s=(d.stats||[]).filter(x=>x&&x.round<=rd).sort((a,b)=>b.round-a.round)[0]||{};
+location.href=${JSON.stringify(site)}+'#/team?r='+(rd||'')+(Number.isInteger(s.salarycap)?'&bank='+s.salarycap:'')+'&sc='+encodeURIComponent(d.players.map(p=>p.player_id+':'+p.picked).join(','));
 }catch(e){alert('Import failed: '+e.message)}})()`;
     return 'javascript:' + encodeURIComponent(code.replace(/\n/g, ''));
   }
@@ -521,15 +534,16 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
     if (params.get('sc')) {
       const t = L.scImport(L.scPicks(params.get('sc')), idToPid);
       const r = leagueRounds.find(x => x.round === Number(params.get('r')));
+      const bank = /^\d{1,9}$/.test(params.get('bank') || '') ? Number(params.get('bank')) : null;
       const mine = mySquad();
       const same = mine.length === t.squad.length && t.squad.every(pid => mine.includes(pid));
       return {
-        t, r,
+        t, r, bank,
         html: `<div class="card" id="import"><b>Import your SuperCoach team${r ? ` for round ${r.round}` : ''}</b>
-          ${t.squad.length ? `<p style="margin:6px 0">${t.squad.length} players, ${Object.values(t.pins).filter(v => v === 'in').length} on field${t.captain ? `, captain ${esc(name(t.captain))}` : ''}.
+          ${t.squad.length ? `<p style="margin:6px 0">${t.squad.length} players, ${Object.values(t.pins).filter(v => v === 'in').length} on field${t.captain ? `, captain ${esc(name(t.captain))}` : ''}${bank != null ? `, ${price(bank)} in the bank` : ''}.
             ${mine.length && !same ? `This replaces your squad of ${mine.length} here.` : ''}
             ${r ? `Round ${r.round} on field will match your SuperCoach side${t.captain ? ' and captain' : ''}.` : ''}</p>
-            ${t.missing.length ? `<p class="muted">${t.missing.length} SuperCoach player${t.missing.length > 1 ? 's aren\'t' : ' isn\'t'} in our price list yet and ${t.missing.length > 1 ? 'are' : 'is'} left out.</p>` : ''}
+            ${t.missing.length ? `<p class="muted">${t.missing.length} SuperCoach player${t.missing.length > 1 ? 's aren\'t' : ' isn\'t'} in our price list yet and ${t.missing.length > 1 ? 'are' : 'is'} left out, so the budget here is short by what they're worth.</p>` : ''}
             <button data-import="1">Import</button> <a href="#/team">Cancel</a>`
           : '<p>None of those players are in our price list. <a href="#/team">Close</a></p>'}</div>`,
       };
@@ -537,10 +551,10 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
     return {
       html: `<details class="card" id="importhelp"><summary><b>Import your team from SuperCoach</b></summary>
         <p>Drag this link to your bookmarks bar: <a id="scbm" class="pill" href="${esc(bookmarklet())}">SC BBL import</a>.
-          Then open your team page on supercoach.com.au, logged in, and click the bookmark. It brings your squad, on-field picks and captain here.
-          It runs in your own browser and sends nothing but player numbers to this site: your login stays on SuperCoach.</p>
+          Then open your team page on supercoach.com.au, logged in, and click the bookmark. It brings your squad, on-field picks, captain and bank here, as they stand for the next round.
+          It runs in your own browser and sends nothing but player numbers and your bank to this site: your login stays on SuperCoach.</p>
         <p class="muted">On a phone: <button id="copybm">Copy the bookmark</button>, save any page as a bookmark, edit it, paste this over its address and name it "SC BBL import". On your team page, type that name in the address bar and pick the bookmark.</p>
-        <p class="muted">If the bookmark stops working: open your team page with DevTools (F12) on the Network tab, find the <code>statsPlayers</code> request, right-click it, choose Copy response and paste it here.</p>
+        <p class="muted">If the bookmark stops working: open your team page with DevTools (F12) on the Network tab, find the <code>statsPlayers</code> request (in SuperCoach, open the next round so it's the one with your latest trades), right-click it, choose Copy response and paste it here.</p>
         <textarea id="scpaste" rows="3" style="width:100%" placeholder="Paste the statsPlayers response"></textarea>
         <div class="row"><button id="scpastego">Import pasted team</button> <span id="scpasteerr" class="muted"></span></div></details>`,
     };
@@ -558,7 +572,11 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
     const notSc = mine.filter(pid => !sc(pid));
     const fit = L.slotFit(squad, rules.positions);
     const cost = squad.reduce((s, p) => s + p.price, 0);
-    const left = rules.cap - cost;
+    // SuperCoach's budget is the bank plus what the squad would sell for now, so it grows as prices rise.
+    const bank = scBank();
+    const worth = bank && bank.squad.filter(pid => typeof pid === 'string' && own(D.sc.players, pid)).reduce((s, pid) => s + sc(pid).price, 0);
+    const limit = bank ? bank.bank + worth : rules.cap;
+    const left = limit - cost;
     const open = fit.slots.filter(s => !s.pid);
     const pool = Object.keys(D.sc.players).filter(pid => !mine.includes(pid)).map(seat);
     const cheapest = Math.min(...pool.map(p => p.price));
@@ -608,7 +626,7 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
           <thead><tr><th></th><th class="l">Player</th><th class="l">Team</th><th class="l">Pos</th><th>Price</th><th>Proj</th>${out ? '<th>Gain</th>' : ''}<th>R${next.round}</th><th>Games left</th></tr></thead>
           <tbody>${opts.slice(0, 20).map(p => `<tr><td><button data-in="${esc(p.pid)}"${out ? ` data-out="${esc(out)}"` : ''}${noTrade ? ' disabled' : ''}>${out ? 'Swap' : 'Add'}</button></td>
             <td class="l name">${link(p.pid)}${inj(p.pid)}</td><td class="l">${team(squadOf[p.pid] && squadOf[p.pid].team)}</td><td class="l">${posText(p.pid)}</td>
-            <td>${price(p.price)}</td><td>${fix(p.proj)}</td>${out ? `<td>${p.proj != null && outProj != null ? (p.proj >= outProj ? '+' : '') + fix(p.proj - outProj) : '–'}</td>` : ''}
+            <td>${price(p.price)}${priceMove(sc(p.pid))}</td><td>${fix(p.proj)}</td>${out ? `<td>${p.proj != null && outProj != null ? (p.proj >= outProj ? '+' : '') + fix(p.proj - outProj) : '–'}</td>` : ''}
             <td>${p.g.next}</td><td>${p.g.rest}</td></tr>`).join('')}</tbody></table></div>`
           : budget < cheapest ? `<p>Not enough money: the cheapest player is ${price(cheapest)}. Trade someone out for a cheaper player first.</p>`
           : '<p>Nobody fits that budget and still leaves everyone a seat.</p>'}
@@ -616,7 +634,7 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
     }
 
     const problems = [
-      left < 0 && `Over the cap by ${price(-left)}.`,
+      left < 0 && `Over ${bank ? 'your budget' : 'the cap'} by ${price(-left)}.`,
       fit.unplaced.length && `No seat for ${fit.unplaced.map(name).join(', ')}: SuperCoach allows ${Object.entries(rules.positions).map(([p, r]) => `${r.squad} ${p}`).join(', ')}.`,
       notSc.length && `Not in SuperCoach: ${notSc.map(name).join(', ')}. They don't count here.`,
     ].filter(Boolean);
@@ -625,7 +643,7 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
         <td class="l"><a href="#/team?pick=${slot}">Pick</a></td></tr>`;
       const g = games(pid);
       return `<tr${pid === out ? ' style="background:var(--warn-bg)"' : ''}><td class="l"><b>${slot}</b></td><td class="l name">${link(pid)}${inj(pid)}</td>
-        <td class="l">${team(squadOf[pid] && squadOf[pid].team)}</td><td class="l">${posText(pid)}</td><td>${price(sc(pid).price)}</td><td>${fix(proj(pid))}</td>
+        <td class="l">${team(squadOf[pid] && squadOf[pid].team)}</td><td class="l">${posText(pid)}</td><td>${price(sc(pid).price)}${priceMove(sc(pid))}</td><td>${fix(proj(pid))}</td>
         <td>${g.next}</td><td>${g.rest}</td>
         <td class="l"><a href="#/team?out=${encodeURIComponent(pid)}">Trade</a> ${squadButton(pid).replace('<button', '<button data-rerender="1"')}</td></tr>`;
     };
@@ -703,7 +721,7 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
       <div class="stats">
         <div class="stat"><span class="muted">Players</span><b>${squad.length}/${rules.squad}</b></div>
         <div class="stat"><span class="muted">Cost</span><b>${price(cost)}</b></div>
-        <div class="stat"><span class="muted">Left of ${price(rules.cap)}</span><b id="left"${left < 0 ? ' style="color:#c53030"' : ''}>${price(left)}</b></div>
+        <div class="stat"><span class="muted">Left of ${price(limit)}</span><b id="left"${left < 0 ? ' style="color:#c53030"' : ''}>${price(left)}</b>${bank ? `<span class="muted" id="budget">${price(bank.bank)} bank + ${price(worth)} for your imported squad now</span>` : ''}</div>
         <div class="stat"><span class="muted">Per open seat</span><b>${open.length ? price(left / open.length) : '–'}</b></div>
       </div>
       ${imp.html}
@@ -715,6 +733,7 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
         <tbody>${fit.slots.map(s => row(s.pos, s.pid)).join('')}${fit.unplaced.map(pid => row('–', pid)).join('')}</tbody>
       </table></div>
       <p class="muted">SuperCoach squads are ${rules.squad} players under ${price(rules.cap)}: ${Object.entries(rules.positions).map(([p, r]) => `${r.squad} ${p}`).join(', ')}, where FLX can be anyone.
+        ${bank ? `After an import your budget is your SuperCoach bank plus what the imported players are worth at today's prices, as in SuperCoach, so a Swap here sells and buys at today's prices.` :'Import your team to use your SuperCoach bank and current team value instead.'}
         A dual-position player sits wherever leaves room for the rest. Games are from round ${next.round} on, after listed clashes. Proj is expected SC points a game (see the Players tab).
         This uses the same squad as the Players and Planner tabs, saved on this device only.</p>
       ${field}`;
@@ -729,17 +748,21 @@ location.href=${JSON.stringify(site)}+'#/team?r='+((d.players[0]||{}).round||'')
         return;
       }
       if (b.id === 'scpastego') {
-        let picks = [];
-        try { picks = L.scPicks(JSON.parse(document.getElementById('scpaste').value)); } catch { /* reported below */ }
+        let picks = [], resp = null;
+        try { resp = JSON.parse(document.getElementById('scpaste').value); picks = L.scPicks(resp); } catch { /* reported below */ }
         if (!picks.length) {
           document.getElementById('scpasteerr').textContent = "That isn't a statsPlayers response: it should start with {\"stats\":";
           return;
         }
-        go(`#/team?r=${picks[0].round || ''}&sc=${encodeURIComponent(picks.map(p => `${p.id}:${p.picked}`).join(','))}`);
+        // The bank only moves with trades, so a round with no entry yet keeps the last one.
+        const st = ((Array.isArray(resp.stats) && resp.stats) || []).filter(x => x && x.round <= picks[0].round).sort((a, b) => b.round - a.round)[0] || {};
+        go(`#/team?r=${picks[0].round || ''}${Number.isInteger(st.salarycap) ? `&bank=${st.salarycap}` : ''}&sc=${encodeURIComponent(picks.map(p => `${p.id}:${p.picked}`).join(','))}`);
         return;
       }
       if (d.import) {
         saveSquad(imp.t.squad);
+        if (imp.bank != null) localStorage.setItem(BANK_KEY, JSON.stringify({ bank: imp.bank, squad: imp.t.squad }));
+        else localStorage.removeItem(BANK_KEY);
         if (imp.r) {
           const all = fieldPins();
           all[imp.r.round] = imp.t.pins;

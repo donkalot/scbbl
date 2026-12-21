@@ -35,6 +35,20 @@ def test_unknown_or_wrong_team_player_is_a_problem_until_mapped():
 def test_player_row():
     assert sc_import.player_row(_sc('Alex', 'Carey', 'ADL')) == {
         'id': 1, 'pos': ['WKP', 'BAT'], 'price': 137200, 'own': 2.6, 'prev': [3, 166]}
+    moved = _sc('Alex', 'Carey', 'ADL')
+    moved['player_stats'].append(moved['player_stats'][0] | {'round': 2, 'price': 146900, 'price_change': 0, 'total_price_change': 9700})
+    assert sc_import.player_row(moved)['chg'] == 9700
+    moved['player_stats'].append(moved['player_stats'][0] | {'round': 3, 'price': 151900, 'price_change': 5000, 'total_price_change': 14700})
+    assert sc_import.player_row(moved)['chg'] == 14700
+
+
+def test_the_saved_price_changes_are_the_seasons():
+    first ={p['id']: min(p['player_stats'], key=lambda s: s['round'])['price']
+             for p in json.loads((CURATED / 'sc_raw' / 'players-round1.json').read_text(encoding='utf-8'))}
+    rows = json.loads((DATA / 'sc.json').read_text(encoding='utf-8'))['players'].values()
+    moved = [r for r in rows if r.get('chg')]
+    assert len(moved) >= 50
+    assert all(r['chg'] == r['price'] - first[r['id']] for r in moved if r['id'] in first)
 
 
 FIXTURE = [

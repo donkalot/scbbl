@@ -78,8 +78,9 @@ def player_row(p):
         'price': st['price'],
         'own': round(st['owned'], 1) if st.get('owned') is not None else None,
     }
-    if st['price_change']:
-        row['chg'] = st['price_change']
+    # The season's change, not the round's: a new round's price_change is 0 until that round's games are scored.
+    if st.get('total_price_change'):
+        row['chg'] = st['total_price_change']
     if st['total_games']:
         row['g'], row['pts'] = st['total_games'], st['total_points']
     if p['previous_games']:
