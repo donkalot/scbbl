@@ -30,7 +30,9 @@
     {"id": "whitney-quad", "name": "Quad injury, missed the Stars' first two games", "kind": "injury", "start": "2026-12-18", "end": "2026-12-21", "verified": false, "source": "https://www.melbournestars.com.au/news/4625153/bbl-squad-stars-set-for-season-opener"},
     {"id": "allen-ilt20", "name": "ILT20 playoffs (Abu Dhabi Knight Riders), misses the Stars' first two games", "kind": "personal", "start": "2026-12-18", "end": "2026-12-21", "verified": true, "source": "https://www.melbournestars.com.au/news/4625153/bbl-squad-stars-set-for-season-opener"},
     {"id": "jordan-ilt20", "name": "ILT20 playoffs (MI Emirates), misses the Sixers' first two games", "kind": "personal", "start": "2026-12-15", "end": "2026-12-19", "verified": true, "source": "https://www.cricket.com.au/news/4623357/sydney-sixers-bbl16-big-bash-league-season-preview-availability-new-captain-coach-matthew-mott-jack-edwards-top-oder-power-seifert-jordan-dwarshuis-abbott"},
-    {"id": "rocchiccioli-finger", "name": "Broken right index finger from the Perth Test, no timeline", "kind": "injury", "start": "2026-12-14", "end": "2026-12-19", "verified": false, "source": "https://www.espn.com/cricket/story/_/id/50768069/aus-v-nz-1st-test-corey-rocchiccioli-ruled-matthew-kuhnemann-mitchell-swepson-called-up"},
+    {"id": "rocchiccioli-finger", "name": "Broken right index finger from the Perth Test, 8-10 weeks of rehab", "kind": "injury", "start": "2026-12-14", "end": "2027-01-26", "verified": true, "source": "https://www.cricket.com.au/news/4626868/mitchell-starc-ruled-out-of-boxing-day-test-australia-injury-issues-new-zealand-series-alex-carey-finger-matthew-renshaw-matt-kuhnemann-hamstring-pat-cummins-josh-hazlewood-nathan-lyon"},
+    {"id": "kuhnemann-hamstring", "name": "Hamstring injury from sub-fielding in the Adelaide Test, out of the rest of the NZ series", "kind": "injury", "start": "2026-12-21", "end": "2027-01-08", "verified": false, "source": "https://www.cricket.com.au/news/4626868/mitchell-starc-ruled-out-of-boxing-day-test-australia-injury-issues-new-zealand-series-alex-carey-finger-matthew-renshaw-matt-kuhnemann-hamstring-pat-cummins-josh-hazlewood-nathan-lyon"},
+    {"id": "mustafizur-travel", "name": "Flying in after the ILT20, not in the squad for the 22 Dec Sixers game", "kind": "personal", "start": "2026-12-22", "end": "2026-12-22", "verified": true, "source": "https://www.melbournerenegades.com.au/news/4626701"},
     {"id": "salzmann-hamstring", "name": "Hamstring injury, ruled out for the season", "kind": "injury", "start": "2026-12-12", "end": "2027-01-26", "verified": true, "source": "https://www.sydneythunder.com.au/news/4625481/smash-squad"},
     {"id": "harjas-hamstring", "name": "Hamstring injury, ruled out for the season", "kind": "injury", "start": "2026-12-12", "end": "2027-01-26", "verified": true, "source": "https://www.adelaidestrikers.com.au/news/4623908/adelaide-strikers-injury-report"},
     {"id": "owen-ankle", "name": "Ankle syndesmosis injury, likely surgery; probably out for the tournament", "kind": "injury", "start": "2026-12-18", "end": "2027-01-26", "verified": false, "source": "https://www.hobarthurricanes.com.au/news/4625531/mitch-owen-and-riley-meredith-injury-update"},
@@ -80,7 +82,8 @@
     {"team": "STA", "player": "Mitchell Swepson", "event": "aus-nz-tests", "from": "2026-12-13"},
     {"team": "STA", "player": "Mitchell Swepson", "event": "aus-ind-t1", "likely": true},
     {"team": "HEA", "player": "Matthew Kuhnemann", "event": "aus-nz-tests", "from": "2026-12-13", "until": "2026-12-20"},
-    {"team": "HEA", "player": "Matthew Kuhnemann", "event": "aus-nz-tests", "from": "2026-12-22", "likely": true},
+    {"team": "HEA", "player": "Matthew Kuhnemann", "event": "kuhnemann-hamstring"},
+    {"team": "REN", "player": "Mustafizur Rahman", "event": "mustafizur-travel"},
     {"team": "HEA", "player": "Matthew Kuhnemann", "event": "aus-ind-t1", "likely": true},
     {"team": "REN", "player": "Brendan Doggett", "event": "aus-nz-tests", "from": "2026-12-16"}
   ]
