@@ -37,7 +37,11 @@
     {"id": "harjas-hamstring", "name": "Hamstring injury, ruled out for the season", "kind": "injury", "start": "2026-12-12", "end": "2027-01-26", "verified": true, "source": "https://www.adelaidestrikers.com.au/news/4623908/adelaide-strikers-injury-report"},
     {"id": "owen-ankle", "name": "Ankle syndesmosis injury, likely surgery; probably out for the tournament", "kind": "injury", "start": "2026-12-18", "end": "2027-01-26", "verified": false, "source": "https://www.hobarthurricanes.com.au/news/4625531/mitch-owen-and-riley-meredith-injury-update"},
     {"id": "meredith-lat", "name": "Latissimus dorsi injury, unlikely to play again this summer", "kind": "injury", "start": "2026-12-18", "end": "2027-01-26", "verified": false, "source": "https://www.hobarthurricanes.com.au/news/4625531/mitch-owen-and-riley-meredith-injury-update"},
-    {"id": "ellis-side", "name": "Side strain, missed the Hurricanes' first two games", "kind": "injury", "start": "2026-12-17", "end": "2026-12-20", "verified": false, "source": "https://honeyball.com.au/2026/12/19/scorchers-canes-squads-owen-riley-done-kuhnemann-to-be-released/"}
+    {"id": "ellis-side", "name": "Side strain, missed the Hurricanes' first three games, aiming to return on 29 Dec", "kind": "injury", "start": "2026-12-17", "end": "2026-12-24", "verified": false, "source": "https://www.hobarthurricanes.com.au/news/4627520/hurricanes-name-unchanged-squad-for-renegades-clash"},
+    {"id": "thornton-knee", "name": "Knee injury, ruled out of the 23 Dec Thunder game", "kind": "injury", "start": "2026-12-23", "end": "2026-12-23", "verified": false, "source": "https://www.adelaidestrikers.com.au/news/4627248/strikers-name-squad-for-first-home-clash-against-thunder"},
+    {"id": "bazley-groin", "name": "Minor groin strain, out of the 23 Dec Strikers game", "kind": "injury", "start": "2026-12-23", "end": "2026-12-23", "verified": false, "source": "https://www.sydneythunder.com.au/news/4627225/thunder-squad-confirmed-for-strikers-rematch"},
+    {"id": "lynn-shoulder", "name": "Shoulder injury in the 22 Dec warm-up, out of the 24 Dec Hurricanes game", "kind": "injury", "start": "2026-12-22", "end": "2026-12-24", "verified": false, "source": "https://www.melbournerenegades.com.au/news/4627442/melbourne-renegades-name-squad-for-christmas-eve-match"},
+    {"id": "kelly-concussion", "name": "Concussion, return-to-play protocols; not in the Strikers' first three squads", "kind": "injury", "start": "2026-12-16", "end": "2026-12-23", "verified": false, "source": "https://www.adelaidestrikers.com.au/news/4623908/adelaide-strikers-injury-report"}
   ],
   "links": [
     {"team": "REN", "player": "Jason Behrendorff", "event": "behrendorff-shoulder"},
@@ -85,6 +89,13 @@
     {"team": "HEA", "player": "Matthew Kuhnemann", "event": "kuhnemann-hamstring"},
     {"team": "REN", "player": "Mustafizur Rahman", "event": "mustafizur-travel"},
     {"team": "HEA", "player": "Matthew Kuhnemann", "event": "aus-ind-t1", "likely": true},
-    {"team": "REN", "player": "Brendan Doggett", "event": "aus-nz-tests", "from": "2026-12-16"}
+    {"team": "REN", "player": "Brendan Doggett", "event": "aus-nz-tests", "from": "2026-12-16"},
+    {"team": "STA", "player": "Todd Murphy", "event": "aus-nz-tests", "from": "2026-12-21"},
+    {"team": "STA", "player": "Todd Murphy", "event": "aus-ind-t1", "likely": true},
+    {"team": "THU", "player": "Sam Konstas", "event": "aus-nz-tests", "from": "2026-12-21"},
+    {"team": "STR", "player": "Henry Thornton", "event": "thornton-knee"},
+    {"team": "THU", "player": "James Bazley", "event": "bazley-groin"},
+    {"team": "REN", "player": "Chris Lynn", "event": "lynn-shoulder"},
+    {"team": "STR", "player": "Thomas Kelly", "event": "kelly-concussion"}
   ]
 }

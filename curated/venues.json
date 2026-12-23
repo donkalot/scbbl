@@ -1,5 +1,7 @@
 {
-  "4": {"name": "MCG", "cricsheet": ["Melbourne Cricket Ground"], "notes": []},
+  "4": {"name": "MCG", "cricsheet": ["Melbourne Cricket Ground"], "notes": [
+    {"date": "2026-12-22", "text": "Curator Matt Page says the 2024 Test pitch, with good pace, bounce and seam movement, is the MCG's template, and that 6 to 8mm of grass has worked well. He expects the Boxing Day strip to suit spin less than the second Sheffield Shield game, when slower bowlers took 16 of 30 wickets.", "source": "https://www.cricket.com.au/news/4627251/matt-page-mcg-melbourne-cricket-ground-technology-pitch-boxing-day-test-new-zealand-third"}
+  ]},
   "36": {"name": "Manuka Oval", "cricsheet": ["Manuka Oval, Canberra"], "notes": []},
   "37": {"name": "The Gabba", "cricsheet": ["Brisbane Cricket Ground"], "notes": [
     {"date": "2026-09-21", "text": "A new full-sized wicket tray was installed beside the existing in-situ block in September, but it won't be trialled until 2027-28, so the existing block stays in use this season. Grounds manager David Sandurski says the new wicket copies the Gabba's clay, soil and turf to keep its pace and bounce.", "source": "https://www.brisbaneheat.com.au/news/4579274/heat-backs-gabba-pitch-move"}
