@@ -378,7 +378,7 @@ def test_team_on_field_picks_twelve_with_emergencies_and_pins(server, page):
     expect(bench).to_have_count(5)
     expect(field.locator('td:first-child')).to_have_text(['WKP'] + ['BAT'] * 5 + ['BWL'] * 5 + ['FLX'])
     expect(page.locator('#fround a[style]')).to_have_text('R2')
-    ems = bench.locator('.pill', has_text='E ')
+    ems = bench.locator('.pill', has_text=re.compile(r'^E [A-Z]+$'))
     assert 1 <= ems.count() <= 3
     expect(field.locator('.pill', has_text=re.compile(r'^C$'))).to_have_count(1)
 

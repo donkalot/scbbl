@@ -40,6 +40,11 @@ def test_player_row():
     assert sc_import.player_row(moved)['chg'] == 9700
     moved['player_stats'].append(moved['player_stats'][0] | {'round': 3, 'price': 151900, 'price_change': 5000, 'total_price_change': 14700})
     assert sc_import.player_row(moved)['chg'] == 14700
+    picked = _sc('Alex', 'Carey', 'ADL') | {'injury_suspension_status': 'PlayingNextRound', 'injury_suspension_status_text': 'Selected in starting line up'}
+    assert 'inj' not in sc_import.player_row(picked)
+    dropped = picked | {'injury_suspension_status': 'NotPlayingNextRound', 'injury_suspension_status_text': 'Not selected to play in the upcoming round'}
+    assert sc_import.player_row(dropped, 4)['inj'] == 'Not selected for round 4'
+    assert sc_import.player_row(dropped)['inj'] == 'Not selected to play in the upcoming round'
 
 
 def test_the_saved_price_changes_are_the_seasons():

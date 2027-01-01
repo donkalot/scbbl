@@ -70,7 +70,7 @@ def match_players(sc_players, squads, name_map):
     return out, problems
 
 
-def player_row(p):
+def player_row(p, next_round=None):
     st = max(p['player_stats'], key=lambda s: s['round'])
     row = {
         'id': p['id'],
@@ -85,8 +85,13 @@ def player_row(p):
         row['g'], row['pts'] = st['total_games'], st['total_points']
     if p['previous_games']:
         row['prev'] = [p['previous_games'], p['previous_total']]
-    if p['injury_suspension_status']:
-        row['inj'] = p['injury_suspension_status_text'] or p['injury_suspension_status']
+    # SC also puts team-sheet selection here. Being picked isn't a warning, and "the upcoming round" goes
+    # stale once that round is played, so it's named.
+    status = p['injury_suspension_status']
+    if status == 'NotPlayingNextRound' and next_round:
+        row['inj'] = f'Not selected for round {next_round}'
+    elif status and status != 'PlayingNextRound':
+        row['inj'] = p['injury_suspension_status_text'] or status
     return row
 
 
@@ -161,7 +166,7 @@ def build(squads, fixture, draft):
         'round': max(s['round'] for s in stats),
         'updated': datetime.fromisoformat(updated).astimezone(timezone.utc).isoformat(timespec='seconds'),
         'rules': rules(settings, list(by_id.values())),
-        'players': {pid: player_row(p) for pid, p in sorted(matched.items())},
+        'players': {pid: player_row(p, settings['competition'].get('next_round')) for pid, p in sorted(matched.items())},
     }
     if not sc['rules']['lockout']:
         problems.append('SuperCoach is past round 1 but its fixture has no round 1 kickoff to date the first lockout')
