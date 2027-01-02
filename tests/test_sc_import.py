@@ -42,6 +42,10 @@ def test_player_row():
     assert sc_import.player_row(moved)['chg'] == 14700
     picked = _sc('Alex', 'Carey', 'ADL') | {'injury_suspension_status': 'PlayingNextRound', 'injury_suspension_status_text': 'Selected in starting line up'}
     assert 'inj' not in sc_import.player_row(picked)
+    bye = picked | {'injury_suspension_status': 'Bye', 'injury_suspension_status_text': 'Bye Next Round'}
+    assert 'inj' not in sc_import.player_row(bye, 5)
+    hurt = picked | {'injury_suspension_status': 'Injured', 'injury_suspension_status_text': 'Hamstring'}
+    assert sc_import.player_row(hurt, 5)['inj'] == 'Hamstring'
     dropped = picked | {'injury_suspension_status': 'NotPlayingNextRound', 'injury_suspension_status_text': 'Not selected to play in the upcoming round'}
     assert sc_import.player_row(dropped, 4)['inj'] == 'Not selected for round 4'
     assert sc_import.player_row(dropped)['inj'] == 'Not selected to play in the upcoming round'

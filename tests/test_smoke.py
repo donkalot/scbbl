@@ -176,6 +176,7 @@ def _round_cell(page, name):
 
 def test_players_round_column_adds_up_a_double(server, page):
     # SCO play once in round 1 and twice in round 5; HUR have a bye in round 5.
+    page.clock.set_fixed_time('2026-12-21T00:00:00Z')  # round 2, so neither 1 nor 5 is the default
     page.goto(server + '#/players?q=mitchell marsh&r=1')
     row = page.locator('#ptable tbody tr', has_text='Mitchell Marsh')
     proj = float(row.locator('td').nth(6).inner_text())

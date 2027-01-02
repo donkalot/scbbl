@@ -85,12 +85,12 @@ def player_row(p, next_round=None):
         row['g'], row['pts'] = st['total_games'], st['total_points']
     if p['previous_games']:
         row['prev'] = [p['previous_games'], p['previous_total']]
-    # SC also puts team-sheet selection here. Being picked isn't a warning, and "the upcoming round" goes
-    # stale once that round is played, so it's named.
+    # SC also puts team-sheet selection and byes here. Being picked isn't a warning, the site shows byes from
+    # the fixture, and "the upcoming round" goes stale once that round is played, so it's named.
     status = p['injury_suspension_status']
     if status == 'NotPlayingNextRound' and next_round:
         row['inj'] = f'Not selected for round {next_round}'
-    elif status and status != 'PlayingNextRound':
+    elif status and status not in ('PlayingNextRound', 'Bye'):
         row['inj'] = p['injury_suspension_status_text'] or status
     return row
 
